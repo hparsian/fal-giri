@@ -12,9 +12,10 @@ npm run start      # اجرای نسخه‌ی تولیدی
 npm run typecheck  # بررسی نوع‌های TypeScript
 ```
 
-برای ساخت نسخه‌ی تولیدی، نشانی دامنه‌ی نهایی را در متغیر محیطی `NEXT_PUBLIC_SITE_URL` بگذارید
-(مثلاً `https://falgir.ir`) تا canonical، open graph، نقشه‌ی سایت و robots.txt با دامنه‌ی درست ساخته شوند.
-اگر تنظیم نشود، مقدار پیش‌فرض `https://falgir.example` استفاده می‌شود.
+نشانی دامنه‌ی نهایی سایت در `lib/utils.ts` (مقدار `DEFAULT_SITE_URL`) تعیین شده است:
+`https://falgir-oazw5r.freebuff.site`. canonical، open graph، نقشه‌ی سایت و robots.txt از همین نشانی ساخته می‌شوند.
+برای دامنه‌ی دیگر (مثلاً `https://falgir.ir`)، هنگام ساخت متغیر محیطی `NEXT_PUBLIC_SITE_URL` را بگذارید؛
+این متغیر بر مقدار پیش‌فرض اولویت دارد.
 
 ## فناوری
 

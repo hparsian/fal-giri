@@ -79,11 +79,14 @@ export function randomSeed(): number {
   return Math.floor(Math.random() * 4294967296);
 }
 
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://falgir.example";
+// نشانی دامنه‌ی نهایی سایت. با متغیر محیطی NEXT_PUBLIC_SITE_URL هنگام ساخت قابل تغییر است.
+export const DEFAULT_SITE_URL = "https://falgir-oazw5r.freebuff.site";
+
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_SITE_URL).trim().replace(/\/+$/, "");
 
 export function absoluteUrl(path: string): string {
   if (!path.startsWith("/")) return path;
-  return `${SITE_URL.replace(/\/$/, "")}${path}`;
+  return `${SITE_URL}${path}`;
 }
 
 export function normalizeFa(input: string): string {
