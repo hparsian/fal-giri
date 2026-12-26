@@ -244,6 +244,19 @@ async function runCatalogSeed() {
       )
       .onConflictDoNothing();
 
+    const freeFeaturesFa = [
+      'فال حافظ (۳۶ غزل)، مولانا، قهوه و تاروت کامل ۷۸ کارتی',
+      'دانشنامه ۲۴ مقاله‌ای و اطلس ۲۰ کشور جهان',
+      '۶۴ نماد تعبیر خواب سنتی، روان‌شناختی و فرهنگی',
+      '۳۱ آیه استخاره با صوت، تسبیح دستی و همگام‌سازی ابری',
+    ];
+    const freeFeaturesEn = [
+      'Hafez (36 ghazals), Rumi, Coffee & full 78-card Tarot',
+      '24-article encyclopedia & 20-country folklore archive',
+      '64 traditional, psychological & cultural dream symbols',
+      '31 Istikhara verses with audio & cloud sync',
+    ];
+
     await db
       .insert(subscriptionPlans)
       .values([
@@ -253,18 +266,8 @@ async function runCatalogSeed() {
           nameEn: 'Free',
           priceLabelFa: 'رایگان — بدون ثبت‌نام اجباری',
           priceLabelEn: 'Free — No sign-up required',
-          featuresFa: [
-            'دسترسی کامل به فال حافظ، مولانا، قهوه و تاروت',
-            'جست‌وجو در دانشنامه ۲۴ مقاله‌ای و باورهای ۲۰ کشور',
-            '۴۰ نماد تعبیر خواب سنتی و فرهنگی',
-            'ذخیره تاریخچه در مرورگر و همگام‌سازی ابری',
-          ],
-          featuresEn: [
-            'Full access to Hafez, Rumi, Coffee & Tarot',
-            '24-article encyclopedia & 20-country folklore archive',
-            '40 traditional & cultural dream symbols',
-            'Local browser history & cloud sync',
-          ],
+          featuresFa: freeFeaturesFa,
+          featuresEn: freeFeaturesEn,
         },
         {
           code: 'premium',
@@ -306,6 +309,11 @@ async function runCatalogSeed() {
         },
       ])
       .onConflictDoNothing();
+
+    await db
+      .update(subscriptionPlans)
+      .set({ featuresFa: freeFeaturesFa, featuresEn: freeFeaturesEn })
+      .where(eq(subscriptionPlans.code, 'free'));
   } catch (error) {
     console.error('Seed failed:', error);
     throw new Error('خطا در مقداردهی اولیه دانشنامه.', { cause: error });

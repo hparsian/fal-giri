@@ -1,6 +1,13 @@
+import { MINOR_ARCANA_CARDS } from './tarotMinor';
+
+export type TarotSuit = 'major' | 'wands' | 'cups' | 'swords' | 'pentacles';
+
 export interface TarotCard {
   id: string;
   number: number;
+  arcana?: 'major' | 'minor';
+  suit?: TarotSuit;
+  rank?: string;
   nameFa: string;
   nameEn: string;
   keywordsFa: string;
@@ -12,7 +19,8 @@ export interface TarotCard {
   symbolTag: string;
 }
 
-export type TarotSpreadId = 'single' | 'three' | 'love' | 'career' | 'finance';
+export type TarotSpreadId = 'single' | 'three' | 'love' | 'career' | 'finance' | 'crossroads';
+export type TarotDeckMode = 'full' | 'major';
 
 export interface TarotSpreadDef {
   id: TarotSpreadId;
@@ -72,6 +80,19 @@ export const TAROT_SPREADS: TarotSpreadDef[] = [
       { key: 'base', labelFa: 'وضعیت منابع', labelEn: 'Foundation' },
       { key: 'caution', labelFa: 'نکته احتیاط', labelEn: 'Caution' },
       { key: 'growth', labelFa: 'فرصت رشد', labelEn: 'Growth' },
+    ],
+  },
+  {
+    id: 'crossroads',
+    nameFa: 'چهارراه تصمیم (۵ کارتی)',
+    nameEn: 'Crossroads (5 Cards)',
+    descriptionFa: 'چیدمانی عمیق برای مقایسه وضعیت، مانع، منبع کمک و چشم‌انداز دو گزینه.',
+    positions: [
+      { key: 'core', labelFa: 'هسته موضوع', labelEn: 'Core' },
+      { key: 'obstacle', labelFa: 'مانع یا چالش', labelEn: 'Obstacle' },
+      { key: 'support', labelFa: 'نقطه اتکا', labelEn: 'Support' },
+      { key: 'path_a', labelFa: 'درس صبر', labelEn: 'Pause Path' },
+      { key: 'path_b', labelFa: 'چشم‌انداز حرکت', labelEn: 'Action Path' },
     ],
   },
 ];
@@ -365,9 +386,15 @@ export const TAROT_CARDS: TarotCard[] = [
   },
 ];
 
-export function drawTarotSpread(spreadId: TarotSpreadId) {
+export const ALL_TAROT_CARDS: TarotCard[] = [
+  ...TAROT_CARDS.map((card) => ({ ...card, arcana: 'major' as const, suit: 'major' as const })),
+  ...MINOR_ARCANA_CARDS,
+];
+
+export function drawTarotSpread(spreadId: TarotSpreadId, deckMode: TarotDeckMode = 'full') {
   const spread = TAROT_SPREADS.find((s) => s.id === spreadId) ?? TAROT_SPREADS[1];
-  const pool = [...TAROT_CARDS];
+  const sourceDeck = deckMode === 'major' ? TAROT_CARDS : ALL_TAROT_CARDS;
+  const pool = [...sourceDeck];
   const items = spread.positions.map((pos) => {
     const idx = Math.floor(Math.random() * pool.length);
     const card = pool.splice(idx, 1)[0];

@@ -9,13 +9,14 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { TAROT_CARDS } from '../data/tarot';
+import { ALL_TAROT_CARDS } from '../data/tarot';
 import { DREAM_SYMBOLS } from '../data/dreams';
 import { ENCYCLOPEDIA_ARTICLES } from '../data/encyclopedia';
 import { WORLD_COUNTRIES } from '../data/countries';
 import { WESTERN_ZODIAC } from '../data/astrology';
 import { HAFEZ_FORTUNES } from '../data/hafez';
 import { COFFEE_SYMBOLS } from '../data/coffee';
+import { ISTIKHARA_ENTRIES } from '../data/istikhara';
 import type { AppView, Lang } from '../types';
 
 interface CommandSearchModalProps {
@@ -58,11 +59,11 @@ export function CommandSearchModal({ open, lang, onClose, onNavigate }: CommandS
 
   const index = useMemo<SearchItem[]>(() => {
     const items: SearchItem[] = [];
-    TAROT_CARDS.forEach((c) =>
+    ALL_TAROT_CARDS.forEach((c) =>
       items.push({
         id: `t-${c.id}`,
         view: 'tarot',
-        groupFa: 'کارت تاروت',
+        groupFa: c.suit === 'major' ? 'تاروت کبیر' : 'تاروت صغیر',
         groupEn: 'Tarot',
         title: `${c.nameFa} · ${c.nameEn}`,
         subtitle: c.keywordsFa,
@@ -135,6 +136,17 @@ export function CommandSearchModal({ open, lang, onClose, onNavigate }: CommandS
         icon: BookOpen,
       }),
     );
+    ISTIKHARA_ENTRIES.forEach((ist) =>
+      items.push({
+        id: `ist-${ist.id}`,
+        view: 'istikhara',
+        groupFa: 'استخاره قرآن',
+        groupEn: 'Istikhara',
+        title: `سوره ${ist.surahName} — ${ist.ayahLabel}`,
+        subtitle: `${ist.rulingLabel} · صفحه ${ist.pageNumber.toLocaleString('fa-IR')}`,
+        icon: BookOpen,
+      }),
+    );
     return items;
   }, [isFa]);
 
@@ -171,8 +183,8 @@ export function CommandSearchModal({ open, lang, onClose, onNavigate }: CommandS
             onChange={(e) => setQuery(e.target.value)}
             placeholder={
               isFa
-                ? 'جست‌وجوی آنی در ۱۶۰+ کارت تاروت، خواب، حافظ، چشم‌زخم و ۲۰ کشور...'
-                : 'Search across 160+ tarot cards, dreams, Hafez, folklore, and 20 countries...'
+                ? `جست‌وجوی آنی در ${index.length.toLocaleString('fa-IR')} مدخل: تاروت، خواب، حافظ، استخاره و باورهای جهان...`
+                : `Search ${index.length} entries across tarot, dreams, Hafez, Istikhara & folklore...`
             }
             className="w-full bg-transparent text-sm text-[#F5EFE4] placeholder:text-[#9BA5B8] focus:outline-none"
           />

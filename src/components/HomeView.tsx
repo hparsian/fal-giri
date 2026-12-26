@@ -121,8 +121,8 @@ export function HomeView({ lang, recentReadings, onNavigate, onOpenSearch }: Hom
 
             <p className="mt-5 max-w-xl text-base leading-8 text-[#9BA5B8]">
               {isFa
-                ? 'کارت‌های تاروت طلاکوب سه‌بعدی، گردونه فلکی اسطرلاب، کف‌بینی ۷‌خط تعاملی، فال قهوه با تحلیل آزمایشی تصویر، ۴۰ نماد تعبیر خواب، دانشنامه ۲۴ مقاله‌ای باورهای ۲۰ کشور جهان و بخش مستقل استخاره.'
-                : '3D gilded Major Arcana tarot, interactive astrolabe wheel, 7-line palmistry, coffee readings, 40 dream symbols, 24 folklore articles, 20 world cultures, and separate Istikhara.'}
+                ? 'تاروت کامل ۷۸ کارتی با ۶ چیدمان، گردونه فلکی اسطرلاب و سازگاری دو نفر، کف‌بینی ۷‌خط تعاملی، فال قهوه با کارت استوری، ۶۴ نماد تعبیر خواب، ۳۶ غزل حافظ، دانشنامه ۲۴ مقاله‌ای، ۲۰ کشور جهان و ۳۱ آیه استخاره با تلاوت صوتی.'
+                : 'Complete 78-card tarot with 6 spreads, astrolabe & two-person compatibility, 7-line palmistry, coffee readings with Story export, 64 dream symbols, 36 Hafez ghazals, 24 folklore articles, 20 countries, and 31 Istikhara verses with audio.'}
             </p>
 
             {/* Quick Prompt Bar */}
@@ -297,7 +297,7 @@ export function HomeView({ lang, recentReadings, onNavigate, onOpenSearch }: Hom
             <div className="absolute inset-x-0 bottom-0 p-7">
               <div className="flex items-center gap-2 text-xs text-[#F0DCA7]">
                 <Compass className="h-4 w-4" />
-                <span>{isFa ? 'گردونه فلکی · ابجد · کف‌بینی تعاملی' : 'Wheel · Abjad · Palmistry'}</span>
+                <span>{isFa ? 'گردونه فلکی · ابجد · سازگاری دو نفر · کف‌بینی' : 'Wheel · Abjad · Compatibility · Palmistry'}</span>
               </div>
               <h3 className="mt-2 font-poetry text-3xl font-bold text-[#F5EFE4]">
                 {isFa ? 'تالار ستارگان و عددشناسی' : 'Astrology & Numerology'}
@@ -343,7 +343,7 @@ export function HomeView({ lang, recentReadings, onNavigate, onOpenSearch }: Hom
             <div className="absolute inset-x-0 bottom-0 p-7">
               <div className="flex items-center gap-2 text-xs text-[#F0DCA7]">
                 <Moon className="h-4 w-4" />
-                <span>{isFa ? '۴۰ نماد سه‌زاویه + دفترچه خواب' : '40 Symbols + Mood Journal'}</span>
+                <span>{isFa ? '۶۴ نماد سه‌زاویه + دفترچه خواب' : '64 Symbols + Mood Journal'}</span>
               </div>
               <h3 className="mt-2 font-poetry text-3xl font-bold text-[#F5EFE4]">
                 {isFa ? 'فرهنگ جامع تعبیر خواب' : 'Dream Dictionary'}
@@ -380,16 +380,16 @@ export function HomeView({ lang, recentReadings, onNavigate, onOpenSearch }: Hom
           {[
             {
               id: 'tarot' as AppView,
-              titleFa: 'تالار تاروت سه‌بعدی',
-              titleEn: '3D Tarot Hall',
-              subFa: '۲۲ کارت مصور طلاکوب + ۵ چیدمان',
+              titleFa: 'تالار تاروت ۷۸ کارتی',
+              titleEn: '78-Card Tarot Hall',
+              subFa: '۲۲ کبیر + ۵۶ صغیر · ۶ چیدمان و کارت استوری',
               icon: Sparkles,
             },
             {
               id: 'hafez' as AppView,
               titleFa: 'فال حافظ شیرازی',
               titleEn: 'Hafez Divination',
-              subFa: '۲۴ غزل + واژه‌نامه و کارت اشتراک',
+              subFa: '۳۶ غزل منتخب + خوانش صوتی و کارت استوری',
               icon: BookOpen,
             },
             {
@@ -440,8 +440,8 @@ export function HomeView({ lang, recentReadings, onNavigate, onOpenSearch }: Hom
             </h2>
             <p className="mt-2.5 text-sm leading-8 text-[#D7E8E0]/85">
               {isFa
-                ? 'با احترام کامل از ابزارهای سرگرمی و خرافات تفکیک شده است. شامل ۱۹ آیه مستند مصحف با صفحه و تفسیر و آیین سه‌تایی تسبیح.'
-                : 'Kept respectfully distinct from entertainment and folklore tools, featuring 19 verified Quranic verses and the Tasbih ritual.'}
+                ? 'با احترام کامل از ابزارهای سرگرمی و خرافات تفکیک شده است. شامل ۳۱ آیه مستند مصحف با تلاوت صوتی، مرور آیات، تسبیح دستی و کارت استوری.'
+                : 'Kept respectfully distinct from entertainment and folklore tools, featuring 31 verified Quranic verses with audio recitation, mushaf browser, and manual Tasbih.'}
             </p>
           </div>
           <button

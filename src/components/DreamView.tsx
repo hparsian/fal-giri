@@ -71,7 +71,7 @@ export function DreamView({ lang, savedContentKeys, onSaveReading }: DreamViewPr
           );
         }
       } catch {
-        // Keep full 40-symbol bundled dictionary
+        // Keep full 64-symbol bundled dictionary
       }
     };
     void loadFromDb();

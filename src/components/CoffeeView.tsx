@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { Bookmark, BookOpen, Camera, Check, Coffee, Copy, Download, RefreshCw, Search } from 'lucide-react';
+import { Bookmark, BookOpen, Camera, Check, Coffee, Copy, Download, RefreshCw, Search, Smartphone } from 'lucide-react';
 import type { CoffeeReading } from '../types';
 import { COFFEE_SYMBOLS } from '../data/coffee';
 import { CoffeeSymbolArt } from './CoffeeSymbolArt';
 import { CelestialCanvas } from './CelestialCanvas';
 import { copyTextWithFallback } from '../utils/clipboard';
 import { downloadShareCard } from '../utils/share';
+import { playCupSettle } from '../utils/sound';
 import { optionalAuthFetch } from '../lib/firebase';
 import coffeeCupImg from '../assets/images/falgir_coffee_velvet_1798289423697.jpg';
 
@@ -32,7 +33,7 @@ export function CoffeeView({
   const [symbolQuery, setSymbolQuery] = useState('');
   const [selectedSlotId, setSelectedSlotId] = useState<'rim' | 'middle' | 'base'>('rim');
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
-  const [exportStatus, setExportStatus] = useState<'idle' | 'done' | 'error'>('idle');
+  const [exportStatus, setExportStatus] = useState<'idle' | 'post' | 'story' | 'error'>('idle');
   const [visionLoading, setVisionLoading] = useState(false);
   const [visionError, setVisionError] = useState<string | null>(null);
   const [visionResult, setVisionResult] = useState<{
@@ -43,10 +44,18 @@ export function CoffeeView({
   } | null>(null);
   const [visionEditNote, setVisionEditNote] = useState('');
   const timerRef = useRef<number | null>(null);
+  const prevTurningRef = useRef(false);
 
   useEffect(() => {
     setSelectedSlotId('rim');
   }, [reading?.id]);
+
+  useEffect(() => {
+    if (prevTurningRef.current && !isTurning && reading) {
+      playCupSettle();
+    }
+    prevTurningRef.current = isTurning;
+  }, [isTurning, reading]);
 
   useEffect(() => {
     return () => {
@@ -82,7 +91,7 @@ export function CoffeeView({
     scheduleReset(() => setCopyStatus('idle'));
   };
 
-  const handleDownloadCard = async () => {
+  const handleDownloadCard = async (format: 'post' | 'story') => {
     if (!reading) return;
     const ok = await downloadShareCard({
       kindLabel: 'فال قهوه فالگیر',
@@ -90,9 +99,10 @@ export function CoffeeView({
       title: reading.slots.map((s) => s.symbol.name).join(' · '),
       lines: reading.slots.map((s) => `${s.label}: ${s.symbol.name} — ${s.symbol.shortTitle}`),
       interpretation: `${reading.pairInsight} ${reading.summary}`,
-      accentColor: '#1B2942',
+      theme: 'obsidian',
+      format,
     });
-    setExportStatus(ok ? 'done' : 'error');
+    setExportStatus(ok ? format : 'error');
     scheduleReset(() => setExportStatus('idle'));
   };
 
@@ -339,11 +349,19 @@ export function CoffeeView({
                       </button>
                       <button
                         type="button"
-                        onClick={handleDownloadCard}
+                        onClick={() => void handleDownloadCard('post')}
                         className="inline-flex items-center gap-1.5 text-xs text-[#9BA5B8] hover:text-[#F0DCA7]"
                       >
                         <Download className="h-4 w-4" />
-                        {exportStatus === 'done' ? 'ذخیره تصویر' : 'کارت تصویری'}
+                        {exportStatus === 'post' ? 'ذخیره شد' : 'کارت پست'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleDownloadCard('story')}
+                        className="inline-flex items-center gap-1.5 text-xs text-[#D6B36A] hover:text-[#F0DCA7]"
+                      >
+                        <Smartphone className="h-4 w-4" />
+                        {exportStatus === 'story' ? 'ذخیره استوری' : 'کارت استوری'}
                       </button>
                       <button
                         type="button"

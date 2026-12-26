@@ -229,27 +229,118 @@ interface TarotCardArtProps {
   compact?: boolean;
 }
 
+const SUIT_THEME: Record<
+  'major' | 'wands' | 'cups' | 'swords' | 'pentacles',
+  { bg: string; accent: string; border: string; labelFa: string }
+> = {
+  major: {
+    bg: 'from-[#16213A] via-[#0F172A] to-[#090E1A]',
+    accent: 'text-[#F0DCA7]',
+    border: 'border-[#D6B36A]/75',
+    labelFa: 'کبیر',
+  },
+  wands: {
+    bg: 'from-[#2A1914] via-[#17121E] to-[#090D18]',
+    accent: 'text-[#F5C58A]',
+    border: 'border-[#D99B52]/70',
+    labelFa: 'چوبدستی · آتش',
+  },
+  cups: {
+    bg: 'from-[#10263A] via-[#0D1A2B] to-[#080E18]',
+    accent: 'text-[#9CD4F5]',
+    border: 'border-[#6BA6D6]/65',
+    labelFa: 'جام · آب',
+  },
+  swords: {
+    bg: 'from-[#1A2434] via-[#101724] to-[#070B13]',
+    accent: 'text-[#D6E1F0]',
+    border: 'border-[#9BAAC2]/65',
+    labelFa: 'شمشیر · هوا',
+  },
+  pentacles: {
+    bg: 'from-[#122620] via-[#0C1B19] to-[#070F12]',
+    accent: 'text-[#E3D192]',
+    border: 'border-[#A3B87E]/65',
+    labelFa: 'سکه · خاک',
+  },
+};
+
+function renderSuitEmblem(suit: 'wands' | 'cups' | 'swords' | 'pentacles', rankLabel: string) {
+  switch (suit) {
+    case 'wands':
+      return (
+        <>
+          <line x1="60" y1="22" x2="60" y2="98" strokeWidth="2.4" />
+          <path d="M52 30 Q44 26 46 38 M68 44 Q76 40 74 52 M52 60 Q44 56 46 68" strokeWidth="1.5" />
+          <circle cx="60" cy="22" r="5" fill="currentColor" fillOpacity="0.28" />
+          <polygon points="60,8 65,18 55,18" fill="currentColor" fillOpacity="0.45" />
+          <text x="60" y="96" textAnchor="middle" fontSize="11" fill="currentColor" stroke="none" opacity="0.75">
+            {rankLabel}
+          </text>
+        </>
+      );
+    case 'cups':
+      return (
+        <>
+          <path d="M40 32 L80 32 L76 58 Q60 72 44 58 Z" fill="currentColor" fillOpacity="0.16" strokeWidth="1.8" />
+          <line x1="60" y1="68" x2="60" y2="92" strokeWidth="2" />
+          <path d="M44 92 Q60 86 76 92" strokeWidth="2.2" />
+          <path d="M48 24 Q52 16 56 24 M64 24 Q68 16 72 24" strokeWidth="1.3" />
+          <circle cx="60" cy="46" r="4.5" fill="currentColor" fillOpacity="0.4" />
+        </>
+      );
+    case 'swords':
+      return (
+        <>
+          <polygon points="60,16 65,28 63,76 57,76 55,28" fill="currentColor" fillOpacity="0.18" strokeWidth="1.6" />
+          <line x1="40" y1="76" x2="80" y2="76" strokeWidth="2.4" />
+          <line x1="60" y1="76" x2="60" y2="96" strokeWidth="2.2" />
+          <circle cx="60" cy="99" r="3.5" fill="currentColor" />
+          <circle cx="60" cy="46" r="22" strokeDasharray="2 4" opacity="0.45" />
+        </>
+      );
+    case 'pentacles':
+      return (
+        <>
+          <circle cx="60" cy="60" r="30" fill="currentColor" fillOpacity="0.12" strokeWidth="1.8" />
+          <circle cx="60" cy="60" r="24" strokeDasharray="2 3" strokeWidth="1.2" />
+          <polygon
+            points="60,36 67,54 85,54 70,65 76,82 60,71 44,82 50,65 35,54 53,54"
+            fill="currentColor"
+            fillOpacity="0.18"
+            strokeWidth="1.4"
+          />
+          <circle cx="60" cy="60" r="3.5" fill="currentColor" />
+        </>
+      );
+  }
+}
+
 export function TarotCardFace({ card, reversed = false, lang, compact = false }: TarotCardArtProps) {
   const isFa = lang === 'fa';
+  const suit = card.suit ?? 'major';
+  const theme = SUIT_THEME[suit];
+  const cornerLabel = suit === 'major' ? (ROMAN[card.number] ?? String(card.number)) : card.symbolTag;
+
   return (
     <div
-      className={`relative flex h-full w-full flex-col justify-between overflow-hidden rounded-sm border border-[#D6B36A]/75 bg-gradient-to-b from-[#16213A] via-[#0F172A] to-[#090E1A] text-[#F0DCA7] shadow-[0_18px_45px_rgba(0,0,0,0.45)] ${
-        compact ? 'p-3' : 'p-4'
-      }`}
+      className={`relative flex h-full w-full flex-col justify-between overflow-hidden rounded-sm border bg-gradient-to-b shadow-[0_18px_45px_rgba(0,0,0,0.45)] ${
+        theme.border
+      } ${theme.bg} ${theme.accent} ${compact ? 'p-3' : 'p-4'}`}
     >
       {/* Inner double filigree border */}
-      <div className="pointer-events-none absolute inset-1.5 border border-[#D6B36A]/35" />
-      <div className="pointer-events-none absolute right-2 top-2 h-2.5 w-2.5 border-r border-t border-[#F0DCA7]/80" />
-      <div className="pointer-events-none absolute left-2 top-2 h-2.5 w-2.5 border-l border-t border-[#F0DCA7]/80" />
-      <div className="pointer-events-none absolute bottom-2 right-2 h-2.5 w-2.5 border-b border-r border-[#F0DCA7]/80" />
-      <div className="pointer-events-none absolute bottom-2 left-2 h-2.5 w-2.5 border-b border-l border-[#F0DCA7]/80" />
+      <div className="pointer-events-none absolute inset-1.5 border border-[#D6B36A]/30" />
+      <div className="pointer-events-none absolute right-2 top-2 h-2.5 w-2.5 border-r border-t border-current opacity-80" />
+      <div className="pointer-events-none absolute left-2 top-2 h-2.5 w-2.5 border-l border-t border-current opacity-80" />
+      <div className="pointer-events-none absolute bottom-2 right-2 h-2.5 w-2.5 border-b border-r border-current opacity-80" />
+      <div className="pointer-events-none absolute bottom-2 left-2 h-2.5 w-2.5 border-b border-l border-current opacity-80" />
 
-      <div className="relative flex items-center justify-between text-[10px] tracking-[0.2em] text-[#D6B36A]">
-        <span>{ROMAN[card.number] ?? card.number}</span>
+      <div className="relative flex items-center justify-between text-[10px] tracking-[0.16em]">
+        <span className="font-semibold">{cornerLabel}</span>
         <span>{reversed ? (isFa ? 'وارونه' : 'REV') : isFa ? 'راست' : 'UP'}</span>
       </div>
 
-      <div className="relative my-2 flex flex-1 items-center justify-center">
+      <div className="relative my-2 flex flex-1 flex-col items-center justify-center">
         <div
           className={`flex items-center justify-center transition-transform duration-500 ${
             reversed ? 'rotate-180 opacity-85' : ''
@@ -262,18 +353,27 @@ export function TarotCardFace({ card, reversed = false, lang, compact = false }:
             strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className={compact ? 'h-24 w-24 drop-shadow-[0_0_14px_rgba(214,179,106,0.35)]' : 'h-32 w-32 drop-shadow-[0_0_18px_rgba(214,179,106,0.4)]'}
+            className={
+              compact
+                ? 'h-20 w-20 drop-shadow-[0_0_12px_rgba(214,179,106,0.28)]'
+                : 'h-32 w-32 drop-shadow-[0_0_18px_rgba(214,179,106,0.35)]'
+            }
           >
-            {renderArcanaGlyph(card.number)}
+            {suit === 'major'
+              ? renderArcanaGlyph(card.number)
+              : renderSuitEmblem(suit, card.symbolTag)}
           </svg>
         </div>
+        {!compact && suit !== 'major' ? (
+          <span className="mt-1 text-[10px] opacity-70">{isFa ? theme.labelFa : suit}</span>
+        ) : null}
       </div>
 
-      <div className="relative border-t border-[#D6B36A]/30 pt-2 text-center">
-        <h3 className={`font-poetry font-bold text-[#F5EFE4] ${compact ? 'text-lg' : 'text-xl'}`}>
+      <div className="relative border-t border-current/25 pt-2 text-center">
+        <h3 className={`font-poetry font-bold text-[#F5EFE4] ${compact ? 'text-base leading-6' : 'text-xl'}`}>
           {isFa ? card.nameFa : card.nameEn}
         </h3>
-        <p className="text-[10px] tracking-[0.14em] text-[#D6B36A]/85">
+        <p className="truncate text-[10px] tracking-[0.1em] opacity-85">
           {isFa ? card.nameEn : card.nameFa}
         </p>
       </div>

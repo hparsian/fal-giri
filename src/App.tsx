@@ -60,8 +60,97 @@ const VALID_VIEWS: AppView[] = [
   'admin',
 ];
 
-function parseHashView(): AppView {
-  const hash = window.location.hash.replace(/^#\/?/, '').trim() as AppView;
+const VIEW_META: Record<AppView, { titleFa: string; titleEn: string; descFa: string; descEn: string }> = {
+  home: {
+    titleFa: 'FALGIR | فالگیر — دنیای رازها، نمادها و سرنوشت',
+    titleEn: 'FALGIR — Sanctuary of Symbols, Folklore & Divination',
+    descFa: 'پلتفرم جامع فالگیر: تاروت کامل ۷۸ کارتی، فال قهوه، ۳۶ غزل حافظ، مولانا، ۶۴ نماد تعبیر خواب، سازگاری دو نفر، دانشنامه ۲۴ مقاله‌ای، ۲۰ کشور جهان و ۳۱ آیه استخاره با صوت.',
+    descEn: 'Explore the 78-card tarot deck, coffee readings, 36 Hafez ghazals, 64 dream symbols, two-person compatibility, 24 folklore articles, 20 cultures, and Quranic Istikhara with audio.',
+  },
+  tarot: {
+    titleFa: 'تالار تاروت کامل ۷۸ کارتی | فالگیر',
+    titleEn: 'Full 78-Card Tarot Hall | FALGIR',
+    descFa: 'تاروت کبیر و صغیر کامل با ۷۸ کارت مصور، ۶ چیدمان شامل چهارراه تصمیم، افکت صوتی و کارت استوری.',
+    descEn: 'Interactive 78-card Major & Minor Arcana tarot with 6 spreads, sound cues, and Story PNG export.',
+  },
+  hafez: {
+    titleFa: 'فال حافظ شیرازی — ۳۶ غزل با تفسیر و خوانش | فالگیر',
+    titleEn: 'Hafez Divination — 36 Selected Ghazals | FALGIR',
+    descFa: 'گرفتن فال حافظ با ۳۶ غزل منتخب، واژه‌نامه ابیات، تفسیر موضوعی و دانلود کارت استوری و پست.',
+    descEn: 'Draw reflective readings from 36 curated Hafez ghazals with glossary and shareable Story cards.',
+  },
+  rumi: {
+    titleFa: 'فال مولانا و دیوان شمس | فالگیر',
+    titleEn: 'Rumi Divination & Selections | FALGIR',
+    descFa: 'گزیده ۱۸ شعر الهام‌بخش از دیوان شمس و مثنوی معنوی همراه با تعبیر و کارت اشتراک.',
+    descEn: 'Curated Rumi selections from Divan-e Shams and Masnavi with commentary and share cards.',
+  },
+  coffee: {
+    titleFa: 'فال قهوه و فرهنگ ۲۰ نماد | فالگیر',
+    titleEn: 'Coffee Cup Reading & 20 Symbols | FALGIR',
+    descFa: 'خوانش سه جایگاه فنجان قهوه با افکت صوتی، فرهنگ ۲۰ نماد سنتی و کارت استوری اینستاگرام.',
+    descEn: 'Three-zone coffee cup reading with 20 traditional symbols and Story PNG export.',
+  },
+  dreams: {
+    titleFa: 'تعبیر خواب جامع — ۶۴ نماد سه‌زاویه | فالگیر',
+    titleEn: 'Dream Dictionary — 64 Cultural Symbols | FALGIR',
+    descFa: 'جست‌وجوی آنی در ۶۴ نماد پرتکرار تعبیر خواب از سه زاویه سنتی، روان‌شناختی و مقایسه‌ای جهان.',
+    descEn: 'Search 64 dream symbols across traditional, psychological, and cross-cultural folklore perspectives.',
+  },
+  astrology: {
+    titleFa: 'طالع‌بینی، ابجد، سازگاری دو نفر و کف‌بینی | فالگیر',
+    titleEn: 'Astrology, Abjad, Compatibility & Palmistry | FALGIR',
+    descFa: 'گردونه فلکی، محاسبه‌گر ابجد کبیر، سازگاری نمادین دو نفر (نام + ماه تولد) و کف‌بینی ۷‌خط تعاملی.',
+    descEn: 'Interactive zodiac wheel, Abjad calculator, two-person compatibility with Story cards, and palmistry.',
+  },
+  encyclopedia: {
+    titleFa: 'دانشنامه خرافات و باورهای عامیانه — ۲۴ مقاله | فالگیر',
+    titleEn: 'Folklore & Superstitions Encyclopedia | FALGIR',
+    descFa: '۲۴ مقاله پژوهشی درباره چشم‌زخم، خوش‌شانسی و بدشانسی، نمادهای محافظتی و افسانه‌های تاریخی.',
+    descEn: '24 researched cultural articles on the evil eye, luck superstitions, talismans, and legends.',
+  },
+  countries: {
+    titleFa: 'اطلس باورهای ۲۰ کشور جهان | فالگیر',
+    titleEn: 'World Folklore Atlas — 20 Countries | FALGIR',
+    descFa: 'مقایسه باورها، نمادهای خوش‌یمن و آیین‌های سنتی در ۲۰ کشور از ایران و ژاپن تا یونان و مصر.',
+    descEn: 'Compare folk beliefs, lucky charms, and traditions across 20 countries worldwide.',
+  },
+  istikhara: {
+    titleFa: 'استخاره با قرآن کریم و تسبیح (۳۱ آیه + صوت) | فالگیر',
+    titleEn: 'Quranic Istikhara & Tasbih | FALGIR',
+    descFa: 'بخش مستقل و آرام استخاره شامل ۳۱ آیه مستند مصحف با تلاوت صوتی، مرور آیات، تسبیح دستی و کارت استوری.',
+    descEn: 'Independent serene Istikhara section with 31 Quranic passages, recitation audio, mushaf browser, and manual Tasbih.',
+  },
+  ai: {
+    titleFa: 'راهنمای هوشمند فالگیر (FALGIR AI)',
+    titleEn: 'FALGIR AI Cultural Guide',
+    descFa: 'پرسش‌وپاسخ هوشمند درباره نمادها، خواب‌ها و تاریخچه باورهای عامیانه.',
+    descEn: 'Conversational cultural guide for symbols, dreams, and world folklore.',
+  },
+  history: {
+    titleFa: 'آرشیو و تاریخچه شخصی | فالگیر',
+    titleEn: 'Saved Readings Archive | FALGIR',
+    descFa: 'مدیریت فال‌ها، یادداشت‌های شخصی و خواب‌های ذخیره‌شده.',
+    descEn: 'Manage saved readings, favorites, and personal notes.',
+  },
+  plans: {
+    titleFa: 'پلن‌ها و امکانات ویژه | فالگیر',
+    titleEn: 'Plans & Transparent Roadmap | FALGIR',
+    descFa: 'معرفی شفاف امکانات رایگان و پلن‌های آتی فالگیر بدون پرداخت ساختگی.',
+    descEn: 'Transparent overview of free access and planned future tiers.',
+  },
+  admin: {
+    titleFa: 'پنل مدیریت | فالگیر',
+    titleEn: 'Admin Console | FALGIR',
+    descFa: 'مدیریت محتوا و تنظیمات پلتفرم فالگیر.',
+    descEn: 'Manage content and catalog records for FALGIR.',
+  },
+};
+
+function parseRouteView(): AppView {
+  const pathSegment = window.location.pathname.replace(/^\/+|\/+$/g, '').split('/')[0] as AppView;
+  if (pathSegment && VALID_VIEWS.includes(pathSegment)) return pathSegment;
+  const hash = window.location.hash.replace(/^#\/?/, '').split('/')[0].trim() as AppView;
   return VALID_VIEWS.includes(hash) ? hash : 'home';
 }
 
@@ -113,7 +202,7 @@ function loadIstikharaLog(): IstikharaDailyLog {
 }
 
 export function App() {
-  const [currentView, setCurrentView] = useState<AppView>(() => parseHashView());
+  const [currentView, setCurrentView] = useState<AppView>(() => parseRouteView());
   const [lang, setLang] = useState<Lang>(() => loadLang());
   const [user, setUser] = useState<User | null>(null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
@@ -157,6 +246,18 @@ export function App() {
       // ignore
     }
   }, [lang]);
+
+  useEffect(() => {
+    const meta = VIEW_META[currentView] ?? VIEW_META.home;
+    document.title = lang === 'fa' ? meta.titleFa : meta.titleEn;
+    const descContent = lang === 'fa' ? meta.descFa : meta.descEn;
+    const descTag = document.querySelector('meta[name="description"]');
+    if (descTag) descTag.setAttribute('content', descContent);
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    if (ogTitle) ogTitle.setAttribute('content', document.title);
+    const ogDesc = document.querySelector('meta[property="og:description"]');
+    if (ogDesc) ogDesc.setAttribute('content', descContent);
+  }, [currentView, lang]);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
@@ -216,17 +317,19 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const onHashChange = () => setCurrentView(parseHashView());
+    const onRouteChange = () => setCurrentView(parseRouteView());
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setSearchOpen((prev) => !prev);
       }
     };
-    window.addEventListener('hashchange', onHashChange);
+    window.addEventListener('popstate', onRouteChange);
+    window.addEventListener('hashchange', onRouteChange);
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      window.removeEventListener('hashchange', onHashChange);
+      window.removeEventListener('popstate', onRouteChange);
+      window.removeEventListener('hashchange', onRouteChange);
       window.removeEventListener('keydown', onKeyDown);
     };
   }, []);
@@ -261,9 +364,9 @@ export function App() {
 
   const navigate = (view: AppView) => {
     setCurrentView(view);
-    const nextHash = view === 'home' ? '#/' : `#/${view}`;
-    if (window.location.hash !== nextHash) {
-      window.location.hash = nextHash;
+    const nextPath = view === 'home' ? '/' : `/${view}`;
+    if (window.location.pathname !== nextPath || window.location.hash) {
+      window.history.pushState({ view }, '', nextPath);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };

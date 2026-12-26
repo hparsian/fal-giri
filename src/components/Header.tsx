@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { User } from 'firebase/auth';
-import { Bookmark, Globe, LogIn, LogOut, Menu, Search, X } from 'lucide-react';
+import { Bookmark, Globe, LogIn, LogOut, Menu, Search, Volume2, VolumeX, X } from 'lucide-react';
 import type { AppView, Lang } from '../types';
+import { isSoundEnabled, setSoundEnabled } from '../utils/sound';
 
 interface HeaderProps {
   currentView: AppView;
@@ -41,6 +42,13 @@ export function Header({
 }: HeaderProps) {
   const isFa = lang === 'fa';
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [soundOn, setSoundOn] = useState<boolean>(() => isSoundEnabled());
+
+  const handleToggleSound = () => {
+    const next = !soundOn;
+    setSoundOn(next);
+    setSoundEnabled(next);
+  };
 
   const handleNav = (view: AppView) => {
     setMobileOpen(false);
@@ -117,6 +125,38 @@ export function Header({
             <kbd className="hidden border border-[#D6B36A]/25 px-1 text-[9px] text-[#D6B36A] xl:inline">
               ⌘K
             </kbd>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleToggleSound}
+            aria-label={
+              soundOn
+                ? isFa
+                  ? 'قطع افکت صوتی'
+                  : 'Mute sound effects'
+                : isFa
+                  ? 'فعال‌سازی افکت صوتی'
+                  : 'Enable sound effects'
+            }
+            title={
+              soundOn
+                ? isFa
+                  ? 'صدا فعال است'
+                  : 'Sound on'
+                : isFa
+                  ? 'صدا بی‌صداست'
+                  : 'Sound muted'
+            }
+            className={`inline-flex h-9 w-9 items-center justify-center border border-[#D6B36A]/30 transition-colors hover:border-[#D6B36A] ${
+              soundOn ? 'text-[#F0DCA7]' : 'text-[#9BA5B8]'
+            }`}
+          >
+            {soundOn ? (
+              <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
           </button>
 
           <button

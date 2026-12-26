@@ -1,9 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Bookmark, BookOpen, Check, Copy, Download, RefreshCw, Search } from 'lucide-react';
+import {
+  Bookmark,
+  BookOpen,
+  Check,
+  Copy,
+  Download,
+  RefreshCw,
+  Search,
+  Smartphone,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import type { CategoryNotes, PoemFortune } from '../types';
 import { CelestialCanvas } from './CelestialCanvas';
 import { copyTextWithFallback } from '../utils/clipboard';
 import { downloadShareCard } from '../utils/share';
+import { playPageTurn } from '../utils/sound';
 
 type PoemCategoryKey = keyof CategoryNotes;
 
@@ -53,18 +65,30 @@ export function PoemView({
   const [category, setCategory] = useState<PoemCategoryKey>('general');
   const [showGlossary, setShowGlossary] = useState(false);
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
-  const [exportStatus, setExportStatus] = useState<'idle' | 'done' | 'error'>('idle');
+  const [exportStatus, setExportStatus] = useState<'idle' | 'post' | 'story' | 'error'>('idle');
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [speechNote, setSpeechNote] = useState<string | null>(null);
   const timerRef = useRef<number | null>(null);
 
   const displayedFortune = mode === 'index' ? browsedFortune : activeFortune;
 
+  const stopSpeech = () => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsSpeaking(false);
+  };
+
   useEffect(() => {
     setShowGlossary(false);
+    setSpeechNote(null);
+    stopSpeech();
   }, [displayedFortune?.id]);
 
   useEffect(() => {
     return () => {
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      stopSpeech();
     };
   }, []);
 
@@ -81,6 +105,45 @@ export function PoemView({
     timerRef.current = window.setTimeout(fn, 2400);
   };
 
+  const handleDrawWithSound = () => {
+    playPageTurn();
+    onDraw();
+  };
+
+  const handleToggleRecite = () => {
+    if (!displayedFortune) return;
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      setSpeechNote('مرورگر شما از خوانش صوتی متن پشتیبانی نمی‌کند.');
+      return;
+    }
+    if (isSpeaking) {
+      stopSpeech();
+      return;
+    }
+    const voices = window.speechSynthesis.getVoices();
+    const persianVoice = voices.find((v) => v.lang.toLowerCase().startsWith('fa'));
+    if (!persianVoice) {
+      setSpeechNote('صدای فارسی در این دستگاه/مرورگر نصب نیست.');
+      return;
+    }
+    setSpeechNote(null);
+    const spokenText = displayedFortune.couplets
+      .map((c) => `${c.first}. ${c.second}.`)
+      .join(' ');
+    const utterance = new SpeechSynthesisUtterance(spokenText);
+    utterance.voice = persianVoice;
+    utterance.lang = persianVoice.lang;
+    utterance.rate = 0.88;
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => {
+      setIsSpeaking(false);
+      setSpeechNote('پخش صوتی انجام نشد.');
+    };
+    window.speechSynthesis.cancel();
+    setIsSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  };
+
   const handleCopy = async () => {
     if (!displayedFortune) return;
     const versesText = displayedFortune.couplets.map((c) => `${c.first}\n${c.second}`).join('\n\n');
@@ -91,7 +154,7 @@ export function PoemView({
     scheduleReset(() => setCopyStatus('idle'));
   };
 
-  const handleDownloadCard = async () => {
+  const handleDownloadCard = async (format: 'post' | 'story') => {
     if (!displayedFortune) return;
     const ok = await downloadShareCard({
       kindLabel: title,
@@ -99,11 +162,13 @@ export function PoemView({
       title: displayedFortune.matla,
       lines: displayedFortune.couplets.map((c) => `${c.first}  /  ${c.second}`),
       interpretation: displayedFortune.interpretation,
-      accentColor: '#1B2942',
+      theme: 'obsidian',
+      format,
     });
-    setExportStatus(ok ? 'done' : 'error');
+    setExportStatus(ok ? format : 'error');
     scheduleReset(() => setExportStatus('idle'));
   };
+
 
   return (
     <section className="relative min-h-[82vh] overflow-hidden bg-[#080D1A] text-[#F5EFE4]">
@@ -235,7 +300,7 @@ export function PoemView({
                   </div>
                   <button
                     type="button"
-                    onClick={onDraw}
+                    onClick={handleDrawWithSound}
                     className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 bg-gradient-to-l from-[#D6B36A] to-[#F0DCA7] px-6 text-sm font-bold text-[#080D1A] hover:opacity-95"
                   >
                     <RefreshCw className="h-4 w-4" />
@@ -261,7 +326,7 @@ export function PoemView({
                 </p>
                 <button
                   type="button"
-                  onClick={onDraw}
+                  onClick={handleDrawWithSound}
                   className="mt-8 min-h-[46px] border border-[#D6B36A] px-8 text-sm font-medium text-[#F0DCA7] hover:bg-[#D6B36A] hover:text-[#080D1A]"
                 >
                   اکنون دیوان را بگشایید
@@ -280,6 +345,14 @@ export function PoemView({
                   <div className="flex flex-wrap items-center gap-3">
                     <button
                       type="button"
+                      onClick={handleToggleRecite}
+                      className="inline-flex items-center gap-1.5 text-xs text-[#9BA5B8] hover:text-[#F0DCA7]"
+                    >
+                      {isSpeaking ? <VolumeX className="h-4 w-4 text-[#F0DCA7]" /> : <Volume2 className="h-4 w-4" />}
+                      {isSpeaking ? 'توقف خوانش' : 'خوانش صوتی'}
+                    </button>
+                    <button
+                      type="button"
                       onClick={handleCopy}
                       className="inline-flex items-center gap-1.5 text-xs text-[#9BA5B8] hover:text-[#F0DCA7]"
                     >
@@ -288,11 +361,19 @@ export function PoemView({
                     </button>
                     <button
                       type="button"
-                      onClick={handleDownloadCard}
+                      onClick={() => void handleDownloadCard('post')}
                       className="inline-flex items-center gap-1.5 text-xs text-[#9BA5B8] hover:text-[#F0DCA7]"
                     >
                       <Download className="h-4 w-4" />
-                      {exportStatus === 'done' ? 'ذخیره تصویر' : 'کارت تصویری'}
+                      {exportStatus === 'post' ? 'ذخیره شد' : 'کارت پست'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDownloadCard('story')}
+                      className="inline-flex items-center gap-1.5 text-xs text-[#D6B36A] hover:text-[#F0DCA7]"
+                    >
+                      <Smartphone className="h-4 w-4" />
+                      {exportStatus === 'story' ? 'ذخیره استوری' : 'کارت استوری'}
                     </button>
                     {mode === 'draw' ? (
                       <button
@@ -309,6 +390,12 @@ export function PoemView({
                     ) : null}
                   </div>
                 </div>
+
+                {speechNote ? (
+                  <p className="mt-4 border border-[#D6B36A]/25 bg-[#080D1A]/75 px-3.5 py-2 text-xs text-[#F0DCA7]">
+                    {speechNote}
+                  </p>
+                ) : null}
 
                 {intention.trim() && mode === 'draw' ? (
                   <p className="mt-4 text-xs text-[#9BA5B8]">

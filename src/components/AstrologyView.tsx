@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Smartphone } from 'lucide-react';
 import {
   ANGEL_NUMBERS,
   BIRTHSTONES_BY_MONTH,
@@ -14,6 +15,7 @@ import {
 import type { Lang } from '../types';
 import { CelestialCanvas } from './CelestialCanvas';
 import { PalmistryDiagram, ZodiacWheel } from './PalmistryWheel';
+import { downloadShareCard } from '../utils/share';
 import astrolabeImg from '../assets/images/falgir_astrolabe_wheel_1798289418224.jpg';
 
 interface AstrologyViewProps {
@@ -40,6 +42,9 @@ export function AstrologyView({ lang }: AstrologyViewProps) {
 
   const [compatA, setCompatA] = useState('aries');
   const [compatB, setCompatB] = useState('leo');
+  const [compatNameA, setCompatNameA] = useState('');
+  const [compatNameB, setCompatNameB] = useState('');
+  const [compatExport, setCompatExport] = useState<'idle' | 'done' | 'error'>('idle');
 
   const [abjadInput, setAbjadInput] = useState('حافظ');
   const [birthDigits, setBirthDigits] = useState('1995-05-14');
@@ -64,6 +69,63 @@ export function AstrologyView({ lang }: AstrologyViewProps) {
     () => getSymbolicCompatibility(compatA, compatB),
     [compatA, compatB],
   );
+
+  const compatNamesAnalysis = useMemo(() => {
+    const a = compatNameA.trim();
+    const b = compatNameB.trim();
+    if (!a || !b) return null;
+    const abjadA = calculateAbjad(a);
+    const abjadB = calculateAbjad(b);
+    if (abjadA.kabir === 0 || abjadB.kabir === 0) return null;
+    const elA = ELEMENTS_ABJAD[(abjadA.kabir - 1) % 4];
+    const elB = ELEMENTS_ABJAD[(abjadB.kabir - 1) % 4];
+    const combined = abjadA.kabir + abjadB.kabir;
+    const mod5 = combined % 5;
+    let harmonyTitle = 'پیوند معتدل و قابل رشد';
+    let harmonyNote = 'گفت‌وگوی روشن و احترام به ریتم متفاوت یکدیگر این پیوند را استوار می‌کند.';
+    if (elA === elB) {
+      harmonyTitle = 'هم‌عنصری و درک شهودی بالا';
+      harmonyNote = `هر دو نام به عنصر «${elA}» می‌رسند؛ شباهت خلق‌وخو و درک متقابل در نگاه نخست قوی است.`;
+    } else if (
+      (elA === 'آتش' && elB === 'هوا') ||
+      (elA === 'هوا' && elB === 'آتش') ||
+      (elA === 'آب' && elB === 'خاک') ||
+      (elA === 'خاک' && elB === 'آب')
+    ) {
+      harmonyTitle = 'ترکیب مکمل و پرانرژی';
+      harmonyNote = `عناصر «${elA}» و «${elB}» یکدیگر را تقویت می‌کنند؛ یکی انگیزه می‌آورد و دیگری ثبات و عمق.`;
+    } else if (mod5 === 1 || mod5 === 3) {
+      harmonyTitle = 'هم‌نوایی نام‌ها و پویایی خوب';
+      harmonyNote = `جمع ابجد دو نام (${combined.toLocaleString('fa-IR')}) در خوانش سنتی نشانه کنجکاوی و یادگیری متقابل است.`;
+    }
+    return { a, b, abjadA, abjadB, elA, elB, combined, harmonyTitle, harmonyNote };
+  }, [compatNameA, compatNameB]);
+
+  const handleExportCompatibility = async () => {
+    const signAObj = WESTERN_ZODIAC.find((s) => s.id === compatA);
+    const signBObj = WESTERN_ZODIAC.find((s) => s.id === compatB);
+    const lines = [
+      `نشان‌ها: ${signAObj?.nameFa ?? ''} و ${signBObj?.nameFa ?? ''}`,
+    ];
+    if (compatNamesAnalysis) {
+      lines.push(
+        `ابجد «${compatNamesAnalysis.a}»: ${compatNamesAnalysis.abjadA.kabir.toLocaleString('fa-IR')} (${compatNamesAnalysis.elA})`,
+        `ابجد «${compatNamesAnalysis.b}»: ${compatNamesAnalysis.abjadB.kabir.toLocaleString('fa-IR')} (${compatNamesAnalysis.elB})`,
+        `هم‌نوایی اسمی: ${compatNamesAnalysis.harmonyTitle}`,
+      );
+    }
+    const ok = await downloadShareCard({
+      kindLabel: 'سازگاری نمادین دو نفر',
+      reference: compatNamesAnalysis ? `${compatNamesAnalysis.a} × ${compatNamesAnalysis.b}` : 'عناصر فلکی',
+      title: compatResult?.title ?? 'هم‌نوایی عناصر',
+      lines,
+      interpretation: `${compatResult?.summary ?? ''} ${compatNamesAnalysis ? compatNamesAnalysis.harmonyNote : ''}`.trim(),
+      theme: 'obsidian',
+      format: 'story',
+    });
+    setCompatExport(ok ? 'done' : 'error');
+    window.setTimeout(() => setCompatExport('idle'), 2400);
+  };
 
   const abjad = useMemo(() => calculateAbjad(abjadInput), [abjadInput]);
 
@@ -268,10 +330,54 @@ export function AstrologyView({ lang }: AstrologyViewProps) {
                 />
               </div>
               <div className="obsidian-panel p-7 sm:p-9 lg:col-span-7">
-                <h2 className="font-poetry text-3xl font-bold text-[#F5EFE4]">
-                  {isFa ? 'هم‌نوایی نمادین عناصر' : 'Symbolic Element Harmony'}
-                </h2>
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <h2 className="font-poetry text-3xl font-bold text-[#F5EFE4]">
+                      {isFa ? 'سازگاری نمادین دو نفر (برج + نام)' : 'Two-Person Symbolic Harmony'}
+                    </h2>
+                    <p className="mt-1.5 text-xs leading-6 text-[#9BA5B8]">
+                      {isFa
+                        ? 'ترکیب نمادین دو ماه تولد همراه با محاسبه ابجد کبیر و عنصر دو نام (فرهنگی و تأملی).'
+                        : 'Combine two zodiac signs with optional Abjad name element pairing.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleExportCompatibility()}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 border border-[#D6B36A]/55 bg-[#080D1A] px-3.5 text-xs font-medium text-[#F0DCA7] hover:bg-[#D6B36A]/15"
+                  >
+                    <Smartphone className="h-3.5 w-3.5" />
+                    {compatExport === 'done'
+                      ? isFa
+                        ? 'استوری ذخیره شد'
+                        : 'Story saved'
+                      : isFa
+                        ? 'دانلود کارت استوری'
+                        : 'Story Card'}
+                  </button>
+                </div>
+
                 <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                  <label className="block text-xs text-[#D6B36A]">
+                    {isFa ? 'نام نفر اول (اختیاری)' : 'First Name (optional)'}
+                    <input
+                      type="text"
+                      value={compatNameA}
+                      onChange={(e) => setCompatNameA(e.target.value)}
+                      placeholder={isFa ? 'مثلاً سارا' : 'e.g. Sara'}
+                      className="mt-2 min-h-[44px] w-full border border-[#D6B36A]/35 bg-[#080D1A] px-3.5 text-sm text-[#F5EFE4] placeholder:text-[#9BA5B8]/60 focus:border-[#F0DCA7] focus:outline-none"
+                    />
+                  </label>
+                  <label className="block text-xs text-[#D6B36A]">
+                    {isFa ? 'نام نفر دوم (اختیاری)' : 'Second Name (optional)'}
+                    <input
+                      type="text"
+                      value={compatNameB}
+                      onChange={(e) => setCompatNameB(e.target.value)}
+                      placeholder={isFa ? 'مثلاً علی' : 'e.g. Ali'}
+                      className="mt-2 min-h-[44px] w-full border border-[#D6B36A]/35 bg-[#080D1A] px-3.5 text-sm text-[#F5EFE4] placeholder:text-[#9BA5B8]/60 focus:border-[#F0DCA7] focus:outline-none"
+                    />
+                  </label>
                   <label className="block text-xs text-[#D6B36A]">
                     {isFa ? 'ماه تولد اول' : 'First Sign'}
                     <select
@@ -301,15 +407,57 @@ export function AstrologyView({ lang }: AstrologyViewProps) {
                     </select>
                   </label>
                 </div>
+
                 {compatResult ? (
                   <div className="mt-7 border border-[#D6B36A]/35 bg-[#080D1A]/85 p-6">
-                    <h3 className="font-poetry text-2xl font-bold text-[#F0DCA7]">
+                    <p className="text-[11px] font-medium text-[#D6B36A]">
+                      {isFa ? 'هم‌نوایی عناصر ماه تولد' : 'Zodiac Element Pairing'}
+                    </p>
+                    <h3 className="mt-1 font-poetry text-2xl font-bold text-[#F0DCA7]">
                       {compatResult.title}
                     </h3>
                     <p className="mt-3 text-sm leading-8 text-[#F5EFE4]/90">
                       {compatResult.summary}
                     </p>
                     <p className="mt-3 text-xs text-[#D6B36A]">{compatResult.tip}</p>
+                  </div>
+                ) : null}
+
+                {compatNamesAnalysis ? (
+                  <div className="mt-4 border border-[#D6B36A]/45 bg-[#121D36]/80 p-6">
+                    <div className="grid grid-cols-3 gap-3 border-b border-[#D6B36A]/20 pb-4 text-center">
+                      <div>
+                        <p className="text-[11px] text-[#9BA5B8]">{compatNamesAnalysis.a}</p>
+                        <p className="mt-1 font-poetry text-xl font-bold text-[#F0DCA7]">
+                          {compatNamesAnalysis.abjadA.kabir.toLocaleString('fa-IR')}
+                        </p>
+                        <p className="text-[11px] text-[#D6B36A]">{compatNamesAnalysis.elA}</p>
+                      </div>
+                      <div className="flex flex-col items-center justify-center border-x border-[#D6B36A]/15">
+                        <p className="text-[10px] text-[#9BA5B8]">{isFa ? 'جمع ابجد' : 'Combined'}</p>
+                        <p className="mt-0.5 text-lg font-bold text-[#F5EFE4]">
+                          {compatNamesAnalysis.combined.toLocaleString('fa-IR')}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[11px] text-[#9BA5B8]">{compatNamesAnalysis.b}</p>
+                        <p className="mt-1 font-poetry text-xl font-bold text-[#F0DCA7]">
+                          {compatNamesAnalysis.abjadB.kabir.toLocaleString('fa-IR')}
+                        </p>
+                        <p className="text-[11px] text-[#D6B36A]">{compatNamesAnalysis.elB}</p>
+                      </div>
+                    </div>
+                    <h4 className="mt-4 font-poetry text-xl font-bold text-[#F5EFE4]">
+                      {compatNamesAnalysis.harmonyTitle}
+                    </h4>
+                    <p className="mt-2 text-sm leading-7 text-[#F5EFE4]/85">
+                      {compatNamesAnalysis.harmonyNote}
+                    </p>
+                    <p className="mt-3 text-[11px] text-[#9BA5B8]">
+                      {isFa
+                        ? 'توضیح: هم‌نوایی ابجدی تنها برگرفته از سنت‌های ادبی و فرهنگی است و جایگزین شناخت واقعی، گفت‌وگو و تفاهم انسانی نیست.'
+                        : 'Note: Abjad name pairing is a cultural tradition for reflection and entertainment, not a factual prediction.'}
+                    </p>
                   </div>
                 ) : null}
               </div>
