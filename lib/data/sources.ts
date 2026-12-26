@@ -1,0 +1,18 @@
+export const packageInfo: string[] = [
+  "The Golden Bough — James Frazer",
+  "The Evil Eye: The Classic Account of an Ancient Superstition — Frederick Thomas Elworthy (1895)",
+  "A Dictionary of Superstitions — Iona Opie & Moira Tatem (1989)",
+  "A Dictionary of Symbols — Juan Eduardo Cirlot",
+  "The Book of Symbols — TASCHEN / ARAS",
+  "The Mystery of Numbers — Annemarie Schimmel (1993)",
+  "The Greek Magical Papyri in Translation — Hans Dieter Betz (1986)",
+  "The Key of Solomon the King (Clavicula Salomonis) — ترجمه S. L. MacGregor Mathers (1889)",
+  "The White Goddess — Robert Graves",
+  "نیرنگستان — صادق هدایت",
+  "شاهنامه — فردوسی (برای روایت‌های اسطوره‌ای)",
+  "منطق‌الطیر — عطار نیشابوری (برای روایت سیمرغ)",
+  "دیوان حافظ — حافظ شیرازی (متون در مالکیت عمومی)",
+  "هزار و یک شب — مجموعه‌ی قصه‌های عامیانه (منبع ادبی و فولکلور)",
+  "کوجیکی و نیهون شوکی — متون اسطوره‌ای ژاپن",
+  "کتاب مردگان مصر باستان و متون هرمس",
+];
