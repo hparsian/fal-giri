@@ -27,11 +27,53 @@ import {
 } from './src/db/queries.ts';
 import { optionalAuth, requireAuth, type AuthRequest } from './src/middleware/auth.ts';
 import { FALGIR_SYSTEM_INSTRUCTION_FA, getGeminiClient } from './src/lib/gemini.ts';
+import { DREAM_CATEGORIES } from './src/data/dreams.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+const DREAM_CATEGORY_FA = new Map(DREAM_CATEGORIES.map((c) => [c.id, c.labelFa]));
+
+// Lightweight in-memory rate limiter for AI routes (20 requests / 10 minutes per IP)
+const aiRateBuckets = new Map<string, { count: number; resetAt: number }>();
+const AI_RATE_LIMIT = 20;
+const AI_RATE_WINDOW_MS = 10 * 60 * 1000;
+
+function checkAiRateLimit(req: Request, res: Response): boolean {
+  const now = Date.now();
+  if (aiRateBuckets.size > 500) {
+    for (const [key, bucket] of aiRateBuckets.entries()) {
+      if (bucket.resetAt <= now) aiRateBuckets.delete(key);
+    }
+  }
+  const forwarded = req.headers['x-forwarded-for'];
+  const ip =
+    (typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : '') ||
+    req.socket.remoteAddress ||
+    'unknown';
+  const bucket = aiRateBuckets.get(ip);
+  if (!bucket || bucket.resetAt <= now) {
+    aiRateBuckets.set(ip, { count: 1, resetAt: now + AI_RATE_WINDOW_MS });
+    return true;
+  }
+  if (bucket.count >= AI_RATE_LIMIT) {
+    res.status(429).json({
+      error: 'تعداد درخواست‌های هوش مصنوعی در بازه کوتاه زیاد است. لطفاً چند دقیقه بعد دوباره تلاش کنید.',
+    });
+    return false;
+  }
+  bucket.count += 1;
+  return true;
+}
+
 const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
 app.use(express.json({ limit: '8mb' }));
 
 // Health check
@@ -179,7 +221,22 @@ app.get('/api/countries', async (_req: Request, res: Response) => {
   try {
     await ensureCatalogSeeded();
     const rows = await db.select().from(countries);
-    res.json({ countries: rows });
+    res.json({
+      countries: rows.map((row) => ({
+        slug: row.slug,
+        nameFa: row.nameFa,
+        nameEn: row.nameEn,
+        regionFa: row.regionFa,
+        regionEn: row.regionEn,
+        summaryFa: row.summaryFa,
+        famousBeliefs: row.famousBeliefsFa ?? [],
+        traditions: row.traditionsFa ?? [],
+        luckySymbols: row.luckySymbolsFa ?? [],
+        unluckyBeliefs: row.unluckyBeliefsFa ?? [],
+        legendFa: row.legendFa,
+        sources: row.sources,
+      })),
+    });
   } catch (error) {
     console.error('Countries fetch error:', error);
     res.status(500).json({ error: 'خطا در دریافت فهرست کشورها' });
@@ -190,7 +247,25 @@ app.get('/api/dream-symbols', async (_req: Request, res: Response) => {
   try {
     await ensureCatalogSeeded();
     const rows = await db.select().from(dreamSymbols);
-    res.json({ symbols: rows });
+    res.json({
+      symbols: rows.map((row) => ({
+        slug: row.slug,
+        category: row.category,
+        categoryFa: DREAM_CATEGORY_FA.get(row.category) ?? row.category,
+        nameFa: row.nameFa,
+        nameEn: row.nameEn,
+        keywords: row.keywords
+          ? row.keywords
+              .split(',')
+              .map((k) => k.trim())
+              .filter(Boolean)
+          : [row.nameFa, row.nameEn.toLowerCase()],
+        shortMeaningFa: row.shortMeaningFa,
+        traditionalFa: row.traditionalFa,
+        psychologicalFa: row.psychologicalPerspectiveFa,
+        culturalComparisonFa: row.culturalComparisonFa,
+      })),
+    });
   } catch (error) {
     console.error('Dream symbols fetch error:', error);
     res.status(500).json({ error: 'خطا در دریافت نمادهای خواب' });
@@ -216,6 +291,7 @@ const aiChatSchema = z.object({
 });
 
 app.post('/api/ai/chat', optionalAuth, async (req: AuthRequest, res: Response) => {
+  if (!checkAiRateLimit(req, res)) return;
   const parsed = aiChatSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: 'لطفاً پرسش کوتاه و روشنی وارد کنید.' });
@@ -265,7 +341,15 @@ const coffeeVisionSchema = z.object({
   mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
 });
 
+const coffeeVisionResultSchema = z.object({
+  isCoffeeCup: z.boolean(),
+  confidence: z.number().int().min(0).max(100),
+  detectedSymbols: z.array(z.string().max(100)).max(5),
+  note: z.string().max(1500),
+});
+
 app.post('/api/ai/coffee-vision', optionalAuth, async (req: AuthRequest, res: Response) => {
+  if (!checkAiRateLimit(req, res)) return;
   const parsed = coffeeVisionSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: 'فرمت یا اندازه تصویر معتبر نیست.' });
@@ -313,8 +397,14 @@ app.post('/api/ai/coffee-vision', optionalAuth, async (req: AuthRequest, res: Re
     });
 
     const raw = interaction.output_text?.trim() || '{}';
-    const data = JSON.parse(raw);
-    res.json({ analysis: data, experimental: true });
+    const parsedJson = coffeeVisionResultSchema.safeParse(JSON.parse(raw));
+    if (!parsedJson.success) {
+      res.status(502).json({
+        error: 'پاسخ تحلیل تصویری ساختار معتبری نداشت. لطفاً نمادها را به‌صورت دستی انتخاب کنید.',
+      });
+      return;
+    }
+    res.json({ analysis: parsedJson.data, experimental: true });
   } catch (error) {
     console.error('Coffee vision error:', error);
     res.status(502).json({

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Send, Sparkles, TriangleAlert } from 'lucide-react';
-import { authFetch } from '../lib/firebase';
+import { optionalAuthFetch } from '../lib/firebase';
 import { CelestialCanvas } from './CelestialCanvas';
 import type { Lang } from '../types';
 
@@ -45,7 +45,7 @@ export function AiAssistantView({ lang }: AiAssistantViewProps) {
     setIsLoading(true);
 
     try {
-      const res = await authFetch('/api/ai/chat', {
+      const res = await optionalAuthFetch('/api/ai/chat', {
         method: 'POST',
         body: JSON.stringify({ message: text, sessionKey, lang }),
       });

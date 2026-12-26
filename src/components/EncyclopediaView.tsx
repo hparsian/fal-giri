@@ -38,7 +38,7 @@ export function EncyclopediaView({ lang, initialCategory = 'all' }: Encyclopedia
           setArticles(Array.from(map.values()));
         }
       } catch {
-        // Keep full 16 bundled articles
+        // Keep full 24 bundled articles
       }
     };
     void loadArticles();

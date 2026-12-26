@@ -6,7 +6,7 @@ import { CoffeeSymbolArt } from './CoffeeSymbolArt';
 import { CelestialCanvas } from './CelestialCanvas';
 import { copyTextWithFallback } from '../utils/clipboard';
 import { downloadShareCard } from '../utils/share';
-import { authFetch } from '../lib/firebase';
+import { optionalAuthFetch } from '../lib/firebase';
 import coffeeCupImg from '../assets/images/falgir_coffee_velvet_1798289423697.jpg';
 
 interface CoffeeViewProps {
@@ -120,7 +120,7 @@ export function CoffeeView({
         reader.onerror = () => reject(new Error('read_failed'));
         reader.readAsDataURL(file);
       });
-      const res = await authFetch('/api/ai/coffee-vision', {
+      const res = await optionalAuthFetch('/api/ai/coffee-vision', {
         method: 'POST',
         body: JSON.stringify({ imageBase64: base64, mimeType: file.type }),
       });
@@ -143,6 +143,7 @@ export function CoffeeView({
       setVisionError('خطا در ارسال یا تحلیل تصویر. لطفاً نمادها را به‌صورت دستی بخوانید.');
     } finally {
       setVisionLoading(false);
+      event.target.value = '';
     }
   };
 

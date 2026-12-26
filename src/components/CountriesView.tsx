@@ -23,11 +23,52 @@ export function CountriesView({ lang }: CountriesViewProps) {
       try {
         const res = await fetch('/api/countries');
         if (!res.ok) return;
-        const data = (await res.json()) as { countries?: CountryBelief[] };
+        const data = (await res.json()) as {
+          countries?: Array<
+            Partial<CountryBelief> & {
+              famousBeliefsFa?: string[];
+              traditionsFa?: string[];
+              luckySymbolsFa?: string[];
+              unluckyBeliefsFa?: string[];
+            }
+          >;
+        };
         if (mounted && Array.isArray(data.countries) && data.countries.length > 0) {
           const merged = new Map<string, CountryBelief>();
           WORLD_COUNTRIES.forEach((c) => merged.set(c.slug, c));
-          data.countries.forEach((c) => merged.set(c.slug, c));
+          data.countries.forEach((raw) => {
+            if (!raw.slug) return;
+            const fallback = merged.get(raw.slug);
+            merged.set(raw.slug, {
+              slug: raw.slug,
+              nameFa: raw.nameFa ?? fallback?.nameFa ?? raw.slug,
+              nameEn: raw.nameEn ?? fallback?.nameEn ?? raw.slug,
+              regionFa: raw.regionFa ?? fallback?.regionFa ?? '',
+              summaryFa: raw.summaryFa ?? fallback?.summaryFa ?? '',
+              famousBeliefs: Array.isArray(raw.famousBeliefs)
+                ? raw.famousBeliefs
+                : Array.isArray(raw.famousBeliefsFa)
+                  ? raw.famousBeliefsFa
+                  : fallback?.famousBeliefs ?? [],
+              traditions: Array.isArray(raw.traditions)
+                ? raw.traditions
+                : Array.isArray(raw.traditionsFa)
+                  ? raw.traditionsFa
+                  : fallback?.traditions ?? [],
+              luckySymbols: Array.isArray(raw.luckySymbols)
+                ? raw.luckySymbols
+                : Array.isArray(raw.luckySymbolsFa)
+                  ? raw.luckySymbolsFa
+                  : fallback?.luckySymbols ?? [],
+              unluckyBeliefs: Array.isArray(raw.unluckyBeliefs)
+                ? raw.unluckyBeliefs
+                : Array.isArray(raw.unluckyBeliefsFa)
+                  ? raw.unluckyBeliefsFa
+                  : fallback?.unluckyBeliefs ?? [],
+              legendFa: raw.legendFa ?? fallback?.legendFa ?? '',
+              sources: raw.sources ?? fallback?.sources ?? '',
+            });
+          });
           setCountries(Array.from(merged.values()));
         }
       } catch {

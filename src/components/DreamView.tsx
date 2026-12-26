@@ -38,11 +38,14 @@ export function DreamView({ lang, savedContentKeys, onSaveReading }: DreamViewPr
           symbols?: Array<{
             slug: string;
             category: string;
+            categoryFa?: string;
             nameFa: string;
             nameEn: string;
+            keywords?: string[] | string;
             shortMeaningFa: string;
             traditionalFa: string;
-            psychologicalFa: string;
+            psychologicalFa?: string;
+            psychologicalPerspectiveFa?: string;
             culturalComparisonFa: string;
           }>;
         };
@@ -52,19 +55,23 @@ export function DreamView({ lang, savedContentKeys, onSaveReading }: DreamViewPr
             data.symbols.map((row) => ({
               slug: row.slug,
               category: row.category,
-              categoryFa: catMap.get(row.category) ?? row.category,
+              categoryFa: row.categoryFa ?? catMap.get(row.category) ?? row.category,
               nameFa: row.nameFa,
               nameEn: row.nameEn,
-              keywords: [row.nameFa, row.nameEn.toLowerCase(), row.shortMeaningFa],
+              keywords: Array.isArray(row.keywords)
+                ? row.keywords
+                : typeof row.keywords === 'string' && row.keywords.trim()
+                  ? row.keywords.split(',').map((k) => k.trim()).filter(Boolean)
+                  : [row.nameFa, row.nameEn.toLowerCase(), row.shortMeaningFa],
               shortMeaningFa: row.shortMeaningFa,
               traditionalFa: row.traditionalFa,
-              psychologicalFa: row.psychologicalFa,
+              psychologicalFa: row.psychologicalFa ?? row.psychologicalPerspectiveFa ?? '',
               culturalComparisonFa: row.culturalComparisonFa,
             })),
           );
         }
       } catch {
-        // Keep full 24-symbol bundled dictionary
+        // Keep full 40-symbol bundled dictionary
       }
     };
     void loadFromDb();
@@ -81,7 +88,7 @@ export function DreamView({ lang, savedContentKeys, onSaveReading }: DreamViewPr
     return symbols.filter((item) => {
       if (category !== 'all' && item.category !== category) return false;
       if (!q) return true;
-      return `${item.nameFa} ${item.nameEn} ${item.shortMeaningFa} ${item.traditionalFa}`
+      return `${item.nameFa} ${item.nameEn} ${item.keywords.join(' ')} ${item.shortMeaningFa} ${item.traditionalFa}`
         .toLowerCase()
         .includes(q);
     });

@@ -41,7 +41,8 @@ interface ActiveTarotResult {
   spreadNameFa: string;
   spreadNameEn: string;
   drawn: DrawnSlot[];
-  synthesis: string;
+  synthesisFa: string;
+  synthesisEn: string;
 }
 
 function buildEnSynthesis(spreadId: TarotSpreadId, drawn: DrawnSlot[]): string {
@@ -110,7 +111,8 @@ export function TarotView({ lang, savedContentKeys, onSaveReading }: TarotViewPr
         spreadNameFa: raw.spread.nameFa,
         spreadNameEn: raw.spread.nameEn,
         drawn,
-        synthesis: isFa ? raw.synthesis : buildEnSynthesis(spreadId, drawn),
+        synthesisFa: raw.synthesis,
+        synthesisEn: buildEnSynthesis(spreadId, drawn),
       });
       if (drawn.length === 1) {
         setRevealed({ [drawn[0].positionKey]: true });
@@ -147,6 +149,8 @@ export function TarotView({ lang, savedContentKeys, onSaveReading }: TarotViewPr
   const contentKey = result ? `tarot:${result.id}` : '';
   const isSaved = contentKey ? savedContentKeys.has(contentKey) : false;
 
+  const activeSynthesis = result ? (isFa ? result.synthesisFa : result.synthesisEn) : '';
+
   const handleSave = () => {
     if (!result || isSaved) return;
     onSaveReading({
@@ -156,14 +160,14 @@ export function TarotView({ lang, savedContentKeys, onSaveReading }: TarotViewPr
       title: isFa
         ? `${result.spreadNameFa}: ${result.drawn.map((d) => d.card.nameFa).join(' · ')}`
         : `${result.spreadNameEn}: ${result.drawn.map((d) => d.card.nameEn).join(' · ')}`,
-      excerpt: result.synthesis,
+      excerpt: activeSynthesis,
       interpretation: result.drawn
         .map(
           (d) =>
             `${isFa ? d.labelFa : d.labelEn} — ${isFa ? d.card.nameFa : d.card.nameEn} (${d.reversed ? (isFa ? 'وارونه' : 'Reversed') : isFa ? 'راست' : 'Upright'}): ${getContextNote(d)}`,
         )
         .join('\n'),
-      guidance: result.synthesis,
+      guidance: activeSynthesis,
       intention: intention.trim(),
       omen: isFa ? 'نمادین و تأملی' : 'Reflective',
       reference: isFa ? '۲۲ آرکانای کبیر تاروت' : '22 Major Arcana',
@@ -188,7 +192,7 @@ export function TarotView({ lang, savedContentKeys, onSaveReading }: TarotViewPr
           `${isFa ? d.labelFa : d.labelEn}: ${isFa ? d.card.nameFa : d.card.nameEn} (${d.reversed ? (isFa ? 'وارونه' : 'Reversed') : isFa ? 'راست' : 'Upright'})\n${getContextNote(d)}`,
       )
       .join('\n\n');
-    const text = `${isFa ? 'فال تاروت FALGIR' : 'FALGIR Tarot'} — ${isFa ? result.spreadNameFa : result.spreadNameEn}\n\n${lines}\n\n${result.synthesis}`;
+    const text = `${isFa ? 'فال تاروت FALGIR' : 'FALGIR Tarot'} — ${isFa ? result.spreadNameFa : result.spreadNameEn}\n\n${lines}\n\n${activeSynthesis}`;
     const ok = await copyTextWithFallback(text);
     setCopyStatus(ok ? 'copied' : 'error');
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
@@ -205,7 +209,7 @@ export function TarotView({ lang, savedContentKeys, onSaveReading }: TarotViewPr
         (d) =>
           `${isFa ? d.labelFa : d.labelEn}: ${isFa ? d.card.nameFa : d.card.nameEn} (${d.reversed ? (isFa ? 'وارونه' : 'Reversed') : isFa ? 'راست' : 'Upright'})`,
       ),
-      interpretation: result.synthesis,
+      interpretation: activeSynthesis,
       accentColor: '#1B2942',
     });
     setExportStatus(ok ? 'done' : 'error');
@@ -550,7 +554,7 @@ export function TarotView({ lang, savedContentKeys, onSaveReading }: TarotViewPr
                         </button>
                       </div>
                       <p className="mt-2.5 text-sm leading-8 text-[#F5EFE4]/90">
-                        {result.synthesis}
+                        {activeSynthesis}
                       </p>
                     </div>
                   ) : null}

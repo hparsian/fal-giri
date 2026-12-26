@@ -25,13 +25,24 @@ function isAdminEmail(email: string): boolean {
 
 export async function getOrCreateUser(uid: string, email: string, displayName = '') {
   try {
-    const role = isAdminEmail(email) ? 'admin' : 'user';
+    const admin = isAdminEmail(email);
+    const trimmedName = displayName.trim();
+    const updateSet: Partial<typeof users.$inferInsert> = {
+      email,
+      updatedAt: new Date(),
+    };
+    if (trimmedName) {
+      updateSet.displayName = trimmedName;
+    }
+    if (admin) {
+      updateSet.role = 'admin';
+    }
     const result = await db
       .insert(users)
-      .values({ uid, email, displayName, role })
+      .values({ uid, email, displayName: trimmedName, role: admin ? 'admin' : 'user' })
       .onConflictDoUpdate({
         target: users.uid,
-        set: { email, displayName, updatedAt: new Date() },
+        set: updateSet,
       })
       .returning();
     return result[0];
@@ -161,140 +172,140 @@ export async function deleteUserReading(uid: string, readingId: number) {
   }
 }
 
+let catalogSeedPromise: Promise<void> | null = null;
+
 export async function ensureCatalogSeeded() {
+  if (!catalogSeedPromise) {
+    catalogSeedPromise = runCatalogSeed().catch((err) => {
+      catalogSeedPromise = null;
+      throw err;
+    });
+  }
+  return catalogSeedPromise;
+}
+
+async function runCatalogSeed() {
   try {
-    const existingArticles = await db.select({ id: articles.id }).from(articles).limit(1);
-    if (existingArticles.length === 0) {
-      await db
-        .insert(articles)
-        .values(
-          ENCYCLOPEDIA_ARTICLES.map((a) => ({
-            slug: a.slug,
-            category: a.category,
-            lang: 'fa',
-            titleFa: a.titleFa,
-            titleEn: a.titleEn,
-            summaryFa: a.summaryFa,
-            summaryEn: a.summaryEn,
-            contentFa: a.contentFa,
-            contentEn: a.contentEn,
-            culturalNoteFa: a.culturalNoteFa,
-            sources: a.sources,
-            authorName: a.authorName,
-            status: 'published',
-          })),
-        )
-        .onConflictDoNothing();
-    }
+    await db
+      .insert(articles)
+      .values(
+        ENCYCLOPEDIA_ARTICLES.map((a) => ({
+          slug: a.slug,
+          category: a.category,
+          lang: 'fa',
+          titleFa: a.titleFa,
+          titleEn: a.titleEn,
+          summaryFa: a.summaryFa,
+          summaryEn: a.summaryEn,
+          contentFa: a.contentFa,
+          contentEn: a.contentEn,
+          culturalNoteFa: a.culturalNoteFa,
+          sources: a.sources,
+          authorName: a.authorName,
+          status: 'published',
+        })),
+      )
+      .onConflictDoNothing();
 
-    const existingCountries = await db.select({ id: countries.id }).from(countries).limit(1);
-    if (existingCountries.length === 0) {
-      await db
-        .insert(countries)
-        .values(
-          WORLD_COUNTRIES.map((c) => ({
-            slug: c.slug,
-            nameFa: c.nameFa,
-            nameEn: c.nameEn,
-            regionFa: c.regionFa,
-            regionEn: c.regionFa,
-            summaryFa: c.summaryFa,
-            famousBeliefsFa: c.famousBeliefs,
-            traditionsFa: c.traditions,
-            luckySymbolsFa: c.luckySymbols,
-            unluckyBeliefsFa: c.unluckyBeliefs,
-            legendFa: c.legendFa,
-            sources: c.sources,
-          })),
-        )
-        .onConflictDoNothing();
-    }
+    await db
+      .insert(countries)
+      .values(
+        WORLD_COUNTRIES.map((c) => ({
+          slug: c.slug,
+          nameFa: c.nameFa,
+          nameEn: c.nameEn,
+          regionFa: c.regionFa,
+          regionEn: c.regionFa,
+          summaryFa: c.summaryFa,
+          famousBeliefsFa: c.famousBeliefs,
+          traditionsFa: c.traditions,
+          luckySymbolsFa: c.luckySymbols,
+          unluckyBeliefsFa: c.unluckyBeliefs,
+          legendFa: c.legendFa,
+          sources: c.sources,
+        })),
+      )
+      .onConflictDoNothing();
 
-    const existingDreams = await db.select({ id: dreamSymbols.id }).from(dreamSymbols).limit(1);
-    if (existingDreams.length === 0) {
-      await db
-        .insert(dreamSymbols)
-        .values(
-          DREAM_SYMBOLS.map((d) => ({
-            slug: d.slug,
-            category: d.category,
-            nameFa: d.nameFa,
-            nameEn: d.nameEn,
-            keywords: d.keywords.join(','),
-            shortMeaningFa: d.shortMeaningFa,
-            traditionalFa: d.traditionalFa,
-            psychologicalPerspectiveFa: d.psychologicalFa,
-            culturalComparisonFa: d.culturalComparisonFa,
-          })),
-        )
-        .onConflictDoNothing();
-    }
+    await db
+      .insert(dreamSymbols)
+      .values(
+        DREAM_SYMBOLS.map((d) => ({
+          slug: d.slug,
+          category: d.category,
+          nameFa: d.nameFa,
+          nameEn: d.nameEn,
+          keywords: d.keywords.join(','),
+          shortMeaningFa: d.shortMeaningFa,
+          traditionalFa: d.traditionalFa,
+          psychologicalPerspectiveFa: d.psychologicalFa,
+          culturalComparisonFa: d.culturalComparisonFa,
+        })),
+      )
+      .onConflictDoNothing();
 
-    const existingPlans = await db.select({ id: subscriptionPlans.id }).from(subscriptionPlans).limit(1);
-    if (existingPlans.length === 0) {
-      await db
-        .insert(subscriptionPlans)
-        .values([
-          {
-            code: 'free',
-            nameFa: 'پایه (رایگان)',
-            nameEn: 'Free',
-            priceLabelFa: 'رایگان — بدون ثبت‌نام اجباری',
-            priceLabelEn: 'Free — No sign-up required',
-            featuresFa: [
-              'دسترسی کامل به فال حافظ، مولانا، قهوه و تاروت',
-              'جست‌وجو در دانشنامه ۲۴ مقاله‌ای و باورهای ۲۰ کشور',
-              '۴۰ نماد تعبیر خواب سنتی و فرهنگی',
-              'ذخیره تاریخچه در مرورگر و همگام‌سازی ابری',
-            ],
-            featuresEn: [
-              'Full access to Hafez, Rumi, Coffee & Tarot',
-              '24-article encyclopedia & 20-country folklore archive',
-              '40 traditional & cultural dream symbols',
-              'Local browser history & cloud sync',
-            ],
-          },
-          {
-            code: 'premium',
-            nameFa: 'پریمیوم (در حال آماده‌سازی)',
-            nameEn: 'Premium (Coming Soon)',
-            priceLabelFa: 'درگاه پرداخت هنوز متصل نشده',
-            priceLabelEn: 'Payment gateway not yet connected',
-            featuresFa: [
-              'همگام‌سازی کامل تاریخچه میان دستگاه‌ها',
-              'گزارش‌های تحلیلی گسترده‌تر FALGIR AI',
-              'آرشیو کامل خواب‌ها و یادداشت‌های شخصی',
-              'تجربه بدون تبلیغات',
-            ],
-            featuresEn: [
-              'Cross-device reading sync',
-              'Expanded FALGIR AI cultural guides',
-              'Unlimited dream journal & notes',
-              'Ad-free experience',
-            ],
-          },
-          {
-            code: 'pro',
-            nameFa: 'حرفه‌ای (در حال آماده‌سازی)',
-            nameEn: 'Pro (Coming Soon)',
-            priceLabelFa: 'درگاه پرداخت هنوز متصل نشده',
-            priceLabelEn: 'Payment gateway not yet connected',
-            featuresFa: [
-              'دسترسی ویژه به کتابچه و دوره‌های تاریخ نمادها',
-              'سقف بالاتر تحلیل تصویری آزمایشی فنجان قهوه',
-              'خروجی‌های چاپی و کارت‌های اختصاصی',
-              'پشتیبانی اولویت‌دار',
-            ],
-            featuresEn: [
-              'Access to curated symbol history guides',
-              'Higher AI coffee-cup image analysis quota',
-              'Print-ready share cards',
-              'Priority support',
-            ],
-          },
-        ])
-        .onConflictDoNothing();
-    }
+    await db
+      .insert(subscriptionPlans)
+      .values([
+        {
+          code: 'free',
+          nameFa: 'پایه (رایگان)',
+          nameEn: 'Free',
+          priceLabelFa: 'رایگان — بدون ثبت‌نام اجباری',
+          priceLabelEn: 'Free — No sign-up required',
+          featuresFa: [
+            'دسترسی کامل به فال حافظ، مولانا، قهوه و تاروت',
+            'جست‌وجو در دانشنامه ۲۴ مقاله‌ای و باورهای ۲۰ کشور',
+            '۴۰ نماد تعبیر خواب سنتی و فرهنگی',
+            'ذخیره تاریخچه در مرورگر و همگام‌سازی ابری',
+          ],
+          featuresEn: [
+            'Full access to Hafez, Rumi, Coffee & Tarot',
+            '24-article encyclopedia & 20-country folklore archive',
+            '40 traditional & cultural dream symbols',
+            'Local browser history & cloud sync',
+          ],
+        },
+        {
+          code: 'premium',
+          nameFa: 'پریمیوم (در حال آماده‌سازی)',
+          nameEn: 'Premium (Coming Soon)',
+          priceLabelFa: 'درگاه پرداخت هنوز متصل نشده',
+          priceLabelEn: 'Payment gateway not yet connected',
+          featuresFa: [
+            'همگام‌سازی کامل تاریخچه میان دستگاه‌ها',
+            'گزارش‌های تحلیلی گسترده‌تر FALGIR AI',
+            'آرشیو کامل خواب‌ها و یادداشت‌های شخصی',
+            'تجربه بدون تبلیغات',
+          ],
+          featuresEn: [
+            'Cross-device reading sync',
+            'Expanded FALGIR AI cultural guides',
+            'Unlimited dream journal & notes',
+            'Ad-free experience',
+          ],
+        },
+        {
+          code: 'pro',
+          nameFa: 'حرفه‌ای (در حال آماده‌سازی)',
+          nameEn: 'Pro (Coming Soon)',
+          priceLabelFa: 'درگاه پرداخت هنوز متصل نشده',
+          priceLabelEn: 'Payment gateway not yet connected',
+          featuresFa: [
+            'دسترسی ویژه به کتابچه و دوره‌های تاریخ نمادها',
+            'سقف بالاتر تحلیل تصویری آزمایشی فنجان قهوه',
+            'خروجی‌های چاپی و کارت‌های اختصاصی',
+            'پشتیبانی اولویت‌دار',
+          ],
+          featuresEn: [
+            'Access to curated symbol history guides',
+            'Higher AI coffee-cup image analysis quota',
+            'Print-ready share cards',
+            'Priority support',
+          ],
+        },
+      ])
+      .onConflictDoNothing();
   } catch (error) {
     console.error('Seed failed:', error);
     throw new Error('خطا در مقداردهی اولیه دانشنامه.', { cause: error });
@@ -308,10 +319,11 @@ export async function recordAiExchange(
   assistantReply: string,
 ) {
   try {
+    const scopedKey = userId === null ? `guest:${sessionKey}` : `user:${userId}:${sessionKey}`;
     const [existing] = await db
       .select()
       .from(aiConversations)
-      .where(eq(aiConversations.sessionKey, sessionKey))
+      .where(eq(aiConversations.sessionKey, scopedKey))
       .limit(1);
 
     let conv = existing;
@@ -320,7 +332,7 @@ export async function recordAiExchange(
         .insert(aiConversations)
         .values({
           userId,
-          sessionKey,
+          sessionKey: scopedKey,
           title: userPrompt.slice(0, 60),
         })
         .returning();

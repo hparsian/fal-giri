@@ -33,8 +33,8 @@ interface AdminOverviewData {
     id: number;
     actorEmail: string;
     action: string;
-    targetType: string;
-    targetId: string;
+    entity: string;
+    entityId: string;
     createdAt: string;
   }>;
 }
@@ -54,6 +54,7 @@ export function AdminView({ lang, user, onSignIn }: AdminViewProps) {
   const [contentFa, setContentFa] = useState('');
   const [sources, setSources] = useState('');
   const [publishNotice, setPublishNotice] = useState<string | null>(null);
+  const [publishIsError, setPublishIsError] = useState(false);
 
   const loadOverview = async () => {
     if (!user) return;
@@ -83,6 +84,7 @@ export function AdminView({ lang, user, onSignIn }: AdminViewProps) {
   const handlePublish = async (e: FormEvent) => {
     e.preventDefault();
     setPublishNotice(null);
+    setPublishIsError(false);
     try {
       const res = await authFetch('/api/admin/articles', {
         method: 'POST',
@@ -99,9 +101,11 @@ export function AdminView({ lang, user, onSignIn }: AdminViewProps) {
       });
       const json = (await res.json()) as { error?: string };
       if (!res.ok) {
+        setPublishIsError(true);
         setPublishNotice(json.error || (isFa ? 'ثبت مقاله ناموفق بود.' : 'Publish failed.'));
         return;
       }
+      setPublishIsError(false);
       setPublishNotice(isFa ? 'مقاله با موفقیت در پایگاه داده منتشر شد.' : 'Article published.');
       setSlug('');
       setTitleFa('');
@@ -112,6 +116,7 @@ export function AdminView({ lang, user, onSignIn }: AdminViewProps) {
       setSources('');
       await loadOverview();
     } catch {
+      setPublishIsError(true);
       setPublishNotice(isFa ? 'خطای شبکه هنگام ثبت مقاله.' : 'Network error.');
     }
   };
@@ -274,7 +279,11 @@ export function AdminView({ lang, user, onSignIn }: AdminViewProps) {
                 >
                   {isFa ? 'ثبت و انتشار در PostgreSQL' : 'Publish to PostgreSQL'}
                 </button>
-                {publishNotice ? <p className="text-xs text-[#6EE7B7]">{publishNotice}</p> : null}
+                {publishNotice ? (
+                  <p className={`text-xs ${publishIsError ? 'text-[#FDE68A]' : 'text-[#6EE7B7]'}`}>
+                    {publishNotice}
+                  </p>
+                ) : null}
               </form>
 
               <div className="space-y-6 lg:col-span-6">
@@ -303,7 +312,12 @@ export function AdminView({ lang, user, onSignIn }: AdminViewProps) {
                     ) : (
                       data.auditLogs.map((log) => (
                         <div key={log.id} className="flex items-center justify-between gap-2 py-2.5">
-                          <span className="text-[#F5EFE4]">{log.action}</span>
+                          <span className="text-[#F5EFE4]">
+                            {log.action}
+                            {log.entity ? (
+                              <span className="ms-1.5 text-[#D6B36A]">({log.entity}{log.entityId ? `#${log.entityId}` : ''})</span>
+                            ) : null}
+                          </span>
                           <span className="text-[#9BA5B8]">{log.actorEmail}</span>
                         </div>
                       ))
