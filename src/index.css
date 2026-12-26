@@ -1,0 +1,126 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Vazirmatn", system-ui, -apple-system, sans-serif;
+  --font-serif: "Amiri", "Vazirmatn", Georgia, serif;
+  --font-quran: "Amiri Quran", "Amiri", Georgia, serif;
+  --color-obsidian: #080D1A;
+  --color-navy: #0D1526;
+  --color-navy-soft: #152038;
+  --color-navy-card: #121C33;
+  --color-gold: #D6B36A;
+  --color-gold-light: #F0DCA7;
+  --color-ivory: #F5EFE4;
+  --color-silver: #9BA5B8;
+  --color-alabaster: #F6F3ED;
+  --color-ink: #20283A;
+  --color-parchment: #DDD4C6;
+  --color-limestone: #ECE6DA;
+  --color-stone-muted: #5A6272;
+  --color-emerald-ink: #164E3B;
+  --color-paper: #F6F3ED;
+  --color-lapis: #1B2942;
+  --color-lapis-deep: #10182B;
+  --color-bronze: #9C7A32;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-obsidian);
+    color: var(--color-ivory);
+    scroll-behavior: smooth;
+  }
+
+  .font-poetry {
+    font-family: var(--font-serif);
+    line-height: 2.1;
+  }
+
+  .font-quran {
+    font-family: var(--font-quran);
+    line-height: 2.4;
+  }
+}
+
+.perspective-1200 {
+  perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+.gold-hairline {
+  background: linear-gradient(90deg, transparent, rgba(214, 179, 106, 0.65), transparent);
+}
+
+.obsidian-panel {
+  background: linear-gradient(165deg, rgba(21, 32, 56, 0.88), rgba(10, 16, 30, 0.94));
+  border: 1px solid rgba(214, 179, 106, 0.25);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.38);
+}
+
+@keyframes gentleFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cupRotate {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  35% {
+    transform: rotate(120deg) scale(0.97);
+  }
+  70% {
+    transform: rotate(240deg) scale(0.99);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+@keyframes slowOrbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-fade-up {
+  animation: gentleFadeUp 460ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-cup-turn {
+  animation: cupRotate 900ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-slow-orbit {
+  animation: slowOrbit 90s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-cup-turn,
+  .animate-slow-orbit {
+    animation: none;
+  }
+}

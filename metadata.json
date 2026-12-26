@@ -1,0 +1,6 @@
+{
+  "name": "فالگیری",
+  "description": "FALGIR | فالگیر — پلتفرم جامع فال، خرافات، تعبیر خواب، طالع‌بینی، تاروت، نمادشناسی، باورهای جهان و استخاره",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
